@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 
 const noSubscribe = () => () => {};
-const isVietnamese = () => document.cookie.includes("lang=vi");
+const isIndonesian = () => document.cookie.includes("lang=id");
 
 /**
  * Tells the visitor that their account has been deleted: after the deletion the visitor lands on "/?deleted=1", and this box
@@ -13,7 +13,7 @@ const isVietnamese = () => document.cookie.includes("lang=vi");
  */
 export default function AccountDeletedToast() {
   const on = useSearchParams().get("deleted") === "1";
-  const vi = useSyncExternalStore(noSubscribe, isVietnamese, () => false); // the cookie says which language
+  const indonesian = useSyncExternalStore(noSubscribe, isIndonesian, () => false); // the cookie says which language
   const [gone, setGone] = useState(false);
   const show = on && !gone;
 
@@ -34,7 +34,7 @@ export default function AccountDeletedToast() {
       <span aria-hidden className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#b7dccf] bg-[#DEF4EE]">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#2a7e67" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 6.3 5 8.8l4.5-5.6" /></svg>
       </span>
-      {vi ? "Tài khoản của bạn đã được xóa." : "Your account has been deleted."}
+      {indonesian ? "Akun Anda telah dihapus." : "Your account has been deleted."}
     </div>
   );
 }

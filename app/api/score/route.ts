@@ -1,74 +1,43 @@
-import { NextResponse } from "next/server";
-import { scoreOrder, type Order, type CollectionMethod } from "@/lib/rvs";
-import { baseConfig, model, PRESETS, DEFAULT_PRESET } from "@/lib/data";
-import { withPreset } from "@/lib/rvs";
-
-/**
- * POST /api/score
- * Body: { "orders": [Order, ...], "method": "courier_pickup" | "dropoff", "preset": "acuan_ukuran_baju" }
- * Returns a packaging recommendation per order. Stateless: nothing is stored.
- */
-const MAX_ORDERS = 1000;
-const REQUIRED: (keyof Order)[] = ["category", "payment_method", "quantity_of_item", "estimated_delivery_distance_km"];
-
-export async function POST(req: Request) {
-  let body: { orders?: unknown; method?: unknown; preset?: unknown } | null;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Body must be JSON." }, { status: 400 });
-  }
-  const orders = Array.isArray(body?.orders) ? (body.orders as Record<string, unknown>[]) : null;
-  if (!orders || orders.length === 0) return NextResponse.json({ error: 'Send "orders": [ ... ].' }, { status: 400 });
-  if (orders.length > MAX_ORDERS) return NextResponse.json({ error: `At most ${MAX_ORDERS} orders per request.` }, { status: 400 });
-
-  const method: CollectionMethod = body?.method === "dropoff" ? "dropoff" : "courier_pickup";
-  const preset = PRESETS.find((p) => p.key === body?.preset)?.key ?? DEFAULT_PRESET;
-  const cfg = withPreset(baseConfig, preset);
-
-  const results = [];
-  for (let i = 0; i < orders.length; i++) {
-    const o = orders[i] ?? {};
-    const missing = REQUIRED.filter((k) => o[k] === undefined || o[k] === null || o[k] === "");
-    if (missing.length) {
-      return NextResponse.json({ error: `Order ${i + 1}: ${missing.join(", ")} is required.` }, { status: 400 });
-    }
-    const order: Order = {
-      category: String(o.category),
-      payment_method: String(o.payment_method),
-      multi_size: Number(o.multi_size ?? 0),
-      voucher_used: Number(o.voucher_used ?? 0),
-      quantity_of_item: Number(o.quantity_of_item),
-      past_delivered_in_data: Number(o.past_delivered_in_data ?? 0),
-      customer_return_rate_in_data:
-        o.customer_return_rate_in_data === undefined || o.customer_return_rate_in_data === null
-          ? null : Number(o.customer_return_rate_in_data),
-      estimated_delivery_distance_km: Number(o.estimated_delivery_distance_km),
-    };
-    const r = scoreOrder(cfg, model, order, method);
-    results.push({
-      order_id: o.order_id ?? null,
-      recommendation: r.recommendation,
-      rvs: Math.round(r.rvs * 10) / 10,
-      return_probability: Math.round(r.predReturnProb * 1000) / 1000,
-      expected_cost_single_use_vnd: Math.round(r.expCostSingleVnd),
-      expected_cost_reusable_vnd: Math.round(r.expCostReusableVnd),
-      reason: r.reason,
-    });
-  }
-  return NextResponse.json({ method, preset, model: "logistic_regression (simulated training data)", results });
-}
+import { NextResponse } from "next/server"
+import { asset, compareChannels, demoDefaults, defaultMode, readOrders } from "@/lib/indonesia"
 
 export async function GET() {
   return NextResponse.json({
-    usage: "POST JSON to /api/score",
-    example: {
-      method: "dropoff",
-      preset: "acuan_ukuran_baju",
-      orders: [{ order_id: "A1", category: "Dress", payment_method: "COD", multi_size: 1, voucher_used: 0,
-        quantity_of_item: 1, past_delivered_in_data: 3, customer_return_rate_in_data: 0.33,
-        estimated_delivery_distance_km: 12 }],
-    },
-    presets: PRESETS.map((p) => p.key),
-  });
+    usage:"POST JSON to /api/score. Use the full batch to reproduce the scenario mean and allocation cap.",
+    example:{mode:defaultMode,policy:"Lowest viable cost",settings:demoDefaults,
+      orders:[{order_id:"A1",value_idr:125000,quantity:2,multi_size:1,voucher:0}]}
+  })
+}
+
+export async function POST(req:Request){
+  const invalid=(error:string)=>NextResponse.json({error},{status:400})
+  const body=await req.json().catch(()=>null)
+  if(!Array.isArray(body?.orders)||!body.orders.length||body.orders.length>10000)return invalid("Supply 1 to 10,000 orders.")
+  const {mode=defaultMode,policy="Lowest viable cost",settings={}}=body
+  if(![15,20,25,"raw"].includes(mode)||!["Lowest viable cost","Drop-off","Pickup"].includes(policy))return invalid("Invalid return mode or policy.")
+  if(!settings||typeof settings!=="object"||Array.isArray(settings))return invalid("Invalid settings.")
+  for(const [key,v] of Object.entries(settings)){
+    if(!Object.hasOwn(demoDefaults,key))return invalid("Unknown setting "+key)
+    if(key==="pouch"&&typeof v==="boolean")continue
+    const min=["grams","batch","capacity","single","life"].includes(key)?1:0
+    const max=["life","target","damage","withReturn","empty","pickupEmpty","pickupJoint"].includes(key)?100:key==="grams"?1000:1000000
+    if(typeof v!=="number"||!Number.isFinite(v)||v<min||v>max||key==="pouch"||
+       (key==="microns"&&![70,120].includes(v))||(key==="consolidate"&&![0,1].includes(v))||
+       (["life","batch"].includes(key)&&!Number.isInteger(v)))return invalid("Invalid "+key)
+  }
+  const lines=["order_id,value_idr,quantity,multi_size,voucher"]
+  for(const o of body.orders){
+    if(typeof o?.order_id!=="string"||!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,49}$/.test(o.order_id))return invalid("Invalid order ID.")
+    const numbers=[o.value_idr,o.quantity??o.quantity_of_item,o.multi_size??0,o.voucher??o.voucher_used??0]
+    if(!numbers.every(Number.isSafeInteger))return invalid("Use integer IDR, quantity and binary flags.")
+    lines.push([o.order_id,...numbers].join(","))
+  }
+  let orders
+  try{orders=readOrders(lines.join("\n"))}catch{return invalid("Check duplicate IDs, values, quantities and flags.")}
+  const r=compareChannels(orders,{...demoDefaults,...settings},mode,policy)
+  return NextResponse.json({currency:"IDR",model:"DMC-portable-v1",mode,policy,settings:r.settings,
+    asset_idr:asset(r.settings),savings_idr:r.saved,allocated:r.count,
+    results:r.rows.map(o=>({order_id:o.id,recommendation:o.decision,rvs:o.score,return_probability:o.p,
+      channel:o.channel,bag_recovery:o.r,expected_cost_single_use_idr:r.settings.single,
+      expected_cost_reusable_idr:o.cost,reason:o.reason}))})
 }

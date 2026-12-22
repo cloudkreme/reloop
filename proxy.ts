@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isDemoEmail } from "./lib/demo";
 
 const APP_SCREENS = [
   "/dashboard", "/orders", "/order", "/simulator", "/recovery", "/report", "/model", "/pilot",
@@ -33,6 +34,15 @@ export async function proxy(request: NextRequest) {
   // address that does not exist reaches the 404 page, which a visitor who is not logged in must be able to see too.
   const path = request.nextUrl.pathname;
   const isAppScreen = APP_SCREENS.some((s) => path === s || path.startsWith(s + "/"));
+  if (user && isAppScreen && path !== "/dashboard" && request.method === "GET") {
+    const url = new URL("/dashboard", request.url);
+    const screen = path.split("/")[1];
+    if (["orders","model","simulator","report","recovery","pilot"].includes(screen) || (screen==="upload" && !isDemoEmail(user.email))) url.searchParams.set("screen",screen);
+    if(screen==="settings") url.searchParams.set("screen","simulator");
+    const redirect=NextResponse.redirect(url);
+    response.cookies.getAll().forEach(c=>redirect.cookies.set(c));
+    return redirect;
+  }
   if (!user && isAppScreen) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

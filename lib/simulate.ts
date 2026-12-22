@@ -28,14 +28,15 @@ export function simulate(scored: Scored[], shares = [0, 10, 20, 30, 40]): SimRow
   const n = scored.length;
   if (n === 0) return [];
   const base = scored.reduce((t, s) => t + s.r.expCostSingleVnd, 0);
-  const ranked = [...scored].sort((a, b) => b.r.rvs - a.r.rvs);
-  const random = shuffled(scored);
+  const eligible = scored.filter(s => s.r.recommendation === "REUSABLE" && s.r.expCostReusableVnd <= s.r.expCostSingleVnd);
+  const ranked = [...eligible].sort((a, b) => b.r.rvs - a.r.rvs);
+  const random = shuffled(eligible);
 
   const costOf = (list: Scored[], k: number) =>
-    list.reduce((t, s, i) => t + (i < k ? s.r.expCostReusableVnd : s.r.expCostSingleVnd), 0);
+    list.slice(0,k).reduce((t,s) => t + s.r.expCostReusableVnd - s.r.expCostSingleVnd, base);
 
   return shares.map((sharePct) => {
-    const k = Math.round((n * sharePct) / 100);
+    const k = Math.min(eligible.length, Math.round((n * sharePct) / 100));
     const total = costOf(ranked, k);
     const totalRandom = costOf(random, k);
     const lost = ranked.slice(0, k).reduce((t, s) => t + s.lostProb, 0);

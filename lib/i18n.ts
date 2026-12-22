@@ -56,3 +56,8 @@ export function reasonText(t: T, f: Fmt, r: { predReturnProb: number; expCostReu
     `hoàn hàng ${f.pct(r.predReturnProb)}; tái sử dụng ${f.vnd(r.expCostReusableVnd)} so với dùng một lần ${f.vnd(r.expCostSingleVnd)} (${cheaper ? "rẻ hơn" : "đắt hơn"}); bao bì quay về ${f.pct(r.packReturnProb)} qua hình thức ${methodLabel(t, method).toLowerCase()}`,
   );
 }
+
+
+export async function getLocale(){
+  return (await cookies()).get("lang")?.value==="id"?"id":"en"
+}

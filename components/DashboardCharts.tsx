@@ -144,11 +144,11 @@ export function LineChart({ xs, series, fmt, tip, label }: {
           </g>
         ))}
         {xs.map((t, i) => <text key={t} x={x(i)} y={H - 10} textAnchor="middle" fontSize="12" fill={MUTED}>{t}</text>)}
-        {series.map((s) => (
+        {series.map((s,index) => (
           <g key={s.name}>
             <polyline points={s.points.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
             {s.points.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={s.color} />)}
-            <text x={x(s.points.length - 1) + 10} y={y(s.points[s.points.length - 1]) + 4} fontSize="12" fontWeight="600" fill={INK}>{fmt(s.points[s.points.length - 1])}</text>
+            {!series.slice(0,index).some(other=>Math.abs(y(other.points.at(-1)!)-y(s.points.at(-1)!))<13)&&<text x={x(s.points.length - 1) + 10} y={y(s.points[s.points.length - 1]) + 4} fontSize="12" fontWeight="600" fill={INK}>{fmt(s.points[s.points.length - 1])}</text>}
           </g>
         ))}
       </svg>
@@ -317,15 +317,15 @@ export function DotPlot({ rows, fmtN, fmtPct, labels }: {
     <div>
       <div className="mb-4 flex flex-wrap gap-x-6 gap-y-1 text-xs text-[#355E3B]">
         <span className="flex items-center gap-2">{dot(TEAL)}{labels.legendPredicted}</span>
-        <span className="flex items-center gap-2">{dot("none", INK)}{labels.legendActual}</span>
+        {labels.legendActual && <span className="flex items-center gap-2">{dot("none", INK)}{labels.legendActual}</span>}
         <span className="hidden h-3 w-px bg-[#174538]/20 md:block" />
         <span className="flex items-center gap-2">{dot(BAND.reusable)}{labels.reusable}</span>
         <span className="flex items-center gap-2">{dot(BAND.review)}{labels.review}</span>
         <span className="flex items-center gap-2">{dot(BAND.single)}{labels.single}</span>
       </div>
       {/* Scrolls sideways on phones only; on larger screens the tooltips may stick out above the first row */}
-      <div className="max-md:overflow-x-auto">
-        <div className="relative md:min-w-0 max-md:min-w-[720px]">
+      <div className="overflow-x-auto">
+        <div className="relative min-w-[720px]">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${labels.legendPredicted} / ${labels.legendActual}`} className="block h-auto w-full">
             <defs>
               {rows.map((_, i) => <clipPath key={i} id={`mixclip${i}`}><rect x={MX0} y={cy(i) - 5} width={MX1 - MX0} height={10} rx={2} /></clipPath>)}

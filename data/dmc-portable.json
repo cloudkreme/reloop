@@ -1,0 +1,18 @@
+{
+  "version": "DMC-portable-v1",
+  "sklearn": "1.9.1",
+  "pandas": "3.0.6",
+  "numpy": "2.5.4",
+  "target": "any product return",
+  "intercept": -1.7598068801317346,
+  "coefficients": {
+    "items": 1.7315753348264455,
+    "multi": 2.0729824339473155,
+    "voucher": 0.03981787418079921
+  },
+  "transform": "see train.py build; missing indicator columns zero",
+  "calibration": [
+    0.9493806147645208,
+    -0.0010464188853199997
+  ]
+}

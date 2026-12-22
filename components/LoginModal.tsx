@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import ExploreDemo from "./ExploreDemo";
 import { login, signup, type AuthState } from "@/app/login/actions";
 
 const EVENT = "reloop:login";
@@ -12,7 +13,7 @@ export function LoginTrigger({ className, children }: { className?: string; chil
 }
 
 export type LoginCopy = {
-  title: string; demo: string; guideTitle: string; guide: string; password: string; passwordHint: string; login: string; signup: string; close: string; note: string;
+  id?: boolean; title: string; demo: string; guideTitle: string; guide: string; password: string; passwordHint: string; login: string; signup: string; close: string; note: string;
 };
 
 /**
@@ -72,6 +73,7 @@ export default function LoginModal({ copy, fontClass = "" }: { copy: LoginCopy; 
           <div className="mt-5 rounded-[9px] border border-[#d4e3a9] bg-[#F5FBE2] px-4 py-3 text-xs leading-relaxed">
             <p className="font-semibold">{copy.guideTitle}</p>
             {copy.guide.split("\n").map((para) => <p key={para} className="mt-1">{para}</p>)}
+            <ExploreDemo id={copy.id} className="mt-2 inline-block font-semibold underline underline-offset-2" />
           </div>
 
           {error && <p role="alert" className="mt-4 rounded-[9px] border border-[#174538]/25 bg-[#FFFDD0] px-3.5 py-2.5 text-sm">{error}</p>}
@@ -79,7 +81,7 @@ export default function LoginModal({ copy, fontClass = "" }: { copy: LoginCopy; 
           <form className="mt-6 space-y-3">
             <label className="block text-sm font-semibold">
               Email
-              <input name="email" type="email" required autoComplete="email" placeholder="name@coolmate.me" className={INPUT} />
+              <input name="email" type="email" required autoComplete="email" placeholder="name@company.com" className={INPUT} />
             </label>
             <label className="block text-sm font-semibold">
               {copy.password}

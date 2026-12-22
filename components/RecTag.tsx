@@ -5,11 +5,11 @@ const STYLE: Record<string, string> = {
   "SINGLE-USE": "bg-[#FFFDD0] text-[#174538] border-[#174538]/40",
 };
 
-export default function RecTag({ rec, size = "sm" }: { rec: string; size?: "sm" | "lg" }) {
+export default function RecTag({ rec,label, size = "sm" }: { rec: string; label?:string; size?: "sm" | "lg" }) {
   const pad = size === "lg" ? "px-3 py-1 text-base" : "px-2 py-0.5 text-xs";
   return (
     <span className={`inline-block whitespace-nowrap rounded-[6px] border font-semibold tracking-wide ${pad} ${STYLE[rec] ?? STYLE["SINGLE-USE"]}`}>
-      {rec}
+      {label ?? rec}
     </span>
   );
 }

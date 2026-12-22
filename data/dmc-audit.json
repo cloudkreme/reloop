@@ -1,0 +1,10 @@
+{
+  "model": "DMC-portable-v1",
+  "n": 110487,
+  "category_auc": 0.5266950095637554,
+  "model_auc": 0.7599882308686814,
+  "category_brier": 0.23435942010624036,
+  "model_brier": 0.1867768757200564,
+  "demo_n": 5000,
+  "synthetic_rate": 0.209
+}

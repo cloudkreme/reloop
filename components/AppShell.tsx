@@ -9,7 +9,8 @@ import SidebarFrame from "@/components/SidebarFrame";
 import SubscriptionBadge, { type SubscriptionInfo } from "@/components/SubscriptionBadge";
 import OnboardingRocket from "@/components/OnboardingRocket";
 import { contactHref, dayMonth, orgForEmail, tierOf } from "@/lib/subscription";
-import { getT } from "@/lib/i18n";
+import { getT, getLocale } from "@/lib/i18n";
+import { isDemoEmail } from "@/lib/demo";
 
 /**
  * Logged-in app frame: deep green sidebar (same gradient as the landing page) around a white content area.
@@ -18,7 +19,12 @@ import { getT } from "@/lib/i18n";
 const body = Inter({ subsets: ["latin", "vietnamese"], variable: "--font-body" });
 const display = EB_Garamond({ subsets: ["latin", "vietnamese"], weight: ["400", "500"], style: ["normal", "italic"], variable: "--font-display" });
 
-export default async function AppShell({ qs = "", email, footerNote, children }: { qs?: string; email?: string; footerNote?: ReactNode; children: ReactNode }) {
+export default async function AppShell({ qs = "", email, footerNote, children, indonesia = false }: { qs?: string; email?: string; footerNote?: ReactNode; children: ReactNode; indonesia?: boolean }) {
+  const locale=await getLocale();
+  const id=locale==="id";
+  const demo = isDemoEmail(email);
+  const simulation = indonesia || demo;
+  const dashboard = simulation ? "/dashboard" : "/dashboard" + qs;
   const { lang, t } = await getT();
   // The Dashboard stands alone at the top; the three sections have at least three screens each.
   // Data & Privacy is not a setting, so it is only linked from the page footer.
@@ -40,10 +46,10 @@ export default async function AppShell({ qs = "", email, footerNote, children }:
       ["/integration", t("API integration", "Tích hợp API")],
     ] },
   ];
-  const privacy = t("Data & Privacy", "Dữ liệu & Quyền riêng tư");
+  const privacy = id?"Data & Privasi":"Data & Privacy";
 
   // The plan of the organisation this person belongs to (found from the email domain), shown under their email
-  const org = orgForEmail(email);
+  const org = simulation ? null : orgForEmail(email);
   const tier = org ? tierOf(org) : null;
   const subscription: SubscriptionInfo | null = org && tier ? {
     tier: tier.name,
@@ -64,20 +70,25 @@ export default async function AppShell({ qs = "", email, footerNote, children }:
   const q = new URLSearchParams(qs.replace(/^\?/, ""));
   return (
     <div className={`${body.variable} ${display.variable} flex min-h-screen w-full flex-col font-[family-name:var(--font-body)] text-[#174538] md:flex-row`}>
-      <SidebarFrame openLabel={t("Open menu", "Mở menu")} closeLabel={t("Close menu", "Đóng menu")}
-        logo={<Link href={"/dashboard" + qs} className="text-lg font-semibold uppercase tracking-[0.12em]">ReLoop AI</Link>}
-        extra={email ? <Suspense fallback={null}><OnboardingRocket qs={qs} fontClass={`${body.className} ${display.variable}`} /></Suspense> : null}>
-        <SideNav groups={GROUPS} qs={qs} />
+      <SidebarFrame openLabel={id?"Buka menu":t("Open menu", "Mở menu")} closeLabel={id?"Tutup menu":t("Close menu", "Đóng menu")}
+        logo={<Link href={dashboard} className="text-lg font-semibold uppercase tracking-[0.12em]">ReLoop AI</Link>}
+        extra={email && !simulation ? <Suspense fallback={null}><OnboardingRocket qs={qs} fontClass={`${body.className} ${display.variable}`} /></Suspense> : null}>
+        {simulation ? <SideNav qs="" current={dashboard+qs} groups={[
+          {label:"",items:[["/dashboard",id?"Dasbor":"Dashboard"]]},
+          {label:id?"Ruang kerja":"Workspace",items:[["/dashboard?screen=orders",id?"Pesanan":"Orders"],["/dashboard?screen=recovery",id?"Pengembalian tas":"Pack recovery"],["/dashboard?screen=model",id?"Model AI":"AI model"]]},
+          {label:id?"Dampak & rencana":"Impact & plan",items:[["/dashboard?screen=simulator",id?"Simulator":"Simulator"],["/dashboard?screen=report",id?"Laporan":"Report"],["/dashboard?screen=pilot",id?"Rencana uji coba":"Pilot plan"]]},
+          ...(!demo ? [{label:"Data",items:[["/dashboard?screen=upload",id?"Unggah data (CSV)":"Upload data (CSV)"]]} as NavGroup] : [])
+        ]}/> : <SideNav groups={GROUPS} qs={qs} />}
         <div className="mt-auto space-y-4 px-7">
           {/* w-0 + min-w-full: a long email is cut short instead of making the sidebar wider */}
-          {email && <p className="w-0 min-w-full truncate text-xs opacity-70">{email}</p>}
+          {email && <p className="w-0 min-w-full truncate text-xs opacity-70">{demo ? (id?"Akun demo · Indonesia":"Demo account · Indonesia") : email}</p>}
           {subscription && <SubscriptionBadge info={subscription} fontClass={`${body.className} ${display.variable}`} />}
           {/* Same size as the language buttons on the landing page, with Log out right beside them */}
-          <div className="flex items-center gap-3">
-            <LangSwitch lang={lang} size="lg" tone="dark" />
+          <div className="flex flex-wrap items-center gap-2">
+            {<LangSwitch lang={locale} size="lg" tone="dark" />}
             <form action={logout}>
-              <button className="w-28 cursor-pointer whitespace-nowrap rounded-[9px] border px-4 py-2.5 text-center text-sm leading-5 transition-colors hover:bg-[#FFFEF6]/15">
-                {t("Log out", "Đăng xuất")}
+              <button className="cursor-pointer whitespace-nowrap rounded-[9px] border px-4 py-2.5 text-center text-sm leading-5 transition-colors hover:bg-[#FFFEF6]/15">
+                {id?"Keluar":t("Log out", "Đăng xuất")}
               </button>
             </form>
           </div>
@@ -91,12 +102,14 @@ export default async function AppShell({ qs = "", email, footerNote, children }:
           {/* One centered paragraph (about two lines on desktop, balanced): the page's own note followed by the simulated-data sentence */}
           <p className="max-w-6xl text-balance leading-relaxed">
             {footerNote && <>{footerNote}{" "}</>}
-            {t("All demo data is simulated.", "Toàn bộ dữ liệu demo là dữ liệu mô phỏng.")}{" "}
-            <Link href={"/privacy" + qs} className="underline underline-offset-2">{privacy}</Link>
-          </p>        </footer>
+            {id?"Seluruh data demo adalah simulasi.":t("All demo data is simulated.", "Toàn bộ dữ liệu demo là dữ liệu mô phỏng.")}{" "}
+            <Link href="/privacy" className="underline underline-offset-2">{privacy}</Link>
+          </p>
+          <p>Designed and developed by The Loopies, with assistance from AI agents.</p>
+        </footer>
       </main>
 
-      {email && (
+      {email && !simulation && (
         <AssistantWidget org={q.get("org") ?? ""} preset={q.get("preset") ?? ""} method={q.get("method") ?? ""} lang={lang} variant="brand" fontClass={body.className} />
       )}
     </div>

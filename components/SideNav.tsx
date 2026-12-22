@@ -7,10 +7,10 @@ type Item = [href: string, label: string];
 export type NavGroup = { label: string; items: Item[] };
 
 /** Sidebar links in labelled groups (a group with an empty label stands alone, with no heading), with the current screen highlighted. */
-export default function SideNav({ groups, qs }: { groups: NavGroup[]; qs: string }) {
+export default function SideNav({ groups, qs, current }: { current?: string; groups: NavGroup[]; qs: string }) {
   const path = usePathname();
   const link = ([href, label]: Item) => {
-    const active = path === href || path.startsWith(href + "/");
+    const active = current ? current === href : path === href || path.startsWith(href + "/");
     return (
       <Link key={href} href={href + qs} aria-current={active ? "page" : undefined}
         className={`whitespace-nowrap px-7 py-2.5 text-sm transition-colors ${

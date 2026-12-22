@@ -1,3 +1,4 @@
+
 import { connection } from "next/server";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -90,7 +91,8 @@ async function Content({ searchParams }: { searchParams: Promise<Params> }) {
 
 
       {/* The model in use */}
-      <Section title={t("Model in use", "Mô hình đang dùng")}
+      <a className="mt-6 inline-block text-sm font-semibold underline" href="/dashboard?view=indonesia#model">ZALORA Indonesia · DMC audit →</a>
+      <Section title={t("Account model · separate from the IDR simulation", "Mô hình tài khoản · tách biệt với mô phỏng IDR")}
         sub={orgModel
           ? t(`This data set's own model, trained ${when}.`, `Mô hình riêng của bộ dữ liệu này, huấn luyện ${when}.`)
           : t("Built-in model, trained on simulated data.", "Mô hình mặc định, huấn luyện trên dữ liệu mô phỏng.")} i={2}>

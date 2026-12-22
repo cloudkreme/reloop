@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  */
 export default function LoadingIndicator() {
   const [busy, setBusy] = useState(false);
-  const [vi, setVi] = useState(false);
+  const [indonesian, setIndonesian] = useState(false);
   const [mode, setMode] = useState<"page" | "download" | "failed">("page");
   const startHref = useRef("");
 
@@ -25,7 +25,7 @@ export default function LoadingIndicator() {
     };
     const start = (watchUrl = true) => {
       startHref.current = location.href;
-      setVi(document.cookie.includes("lang=vi"));
+      setIndonesian(document.cookie.includes("lang=id"));
       setMode("page");
       setBusy(true);
       shownAt = Date.now();
@@ -51,7 +51,7 @@ export default function LoadingIndicator() {
     };
     /** Fetch the file ourselves so we can show "Preparing download…" until it is ready. */
     const download = async (href: string, fallbackName: string) => {
-      setVi(document.cookie.includes("lang=vi"));
+      setIndonesian(document.cookie.includes("lang=id"));
       setMode("download"); setBusy(true); shownAt = Date.now();
       clearTimeout(timer); clearInterval(poll);
       try {
@@ -100,9 +100,9 @@ export default function LoadingIndicator() {
       style={{ position: "fixed", top: 16, right: 16, zIndex: 2000 }}
       className="flex items-center gap-2 rounded-[9px] border border-[#174538]/20 bg-white px-4 py-2 text-sm font-medium text-[#174538] shadow-lg">
       {mode !== "failed" && <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#174538]/25 border-t-[#174538]" />}
-      {mode === "download" ? (vi ? "Đang chuẩn bị tệp tải xuống…" : "Preparing download…")
-        : mode === "failed" ? (vi ? "Tải xuống thất bại. Vui lòng thử lại." : "Download failed. Please try again.")
-        : (vi ? "Đang tải…" : "Loading…")}
+      {mode === "download" ? (indonesian ? "Menyiapkan unduhan…" : "Preparing download…")
+        : mode === "failed" ? (indonesian ? "Unduhan gagal. Silakan coba lagi." : "Download failed. Please try again.")
+        : (indonesian ? "Memuat…" : "Loading…")}
     </div>
   );
 }

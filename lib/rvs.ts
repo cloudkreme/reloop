@@ -150,7 +150,7 @@ export function scoreOrder(
   const rvs = w.cost * scoreCost + w.pack_return * scorePackReturn + w.cycles * scoreCycles;
   let recommendation: Recommendation =
     rvs >= s.reusableMin ? "REUSABLE" : rvs >= s.reviewMin ? "REVIEW" : "SINGLE-USE";
-  if (recommendation === "REUSABLE" && saving < 0) recommendation = "REVIEW"; // guard
+  if (saving < 0) recommendation = "SINGLE-USE"; // guard
 
   const fmt = (x: number) => Math.round(x).toLocaleString("en-US");
   const reason =
